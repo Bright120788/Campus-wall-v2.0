@@ -1,0 +1,27 @@
+.admin-table td.table-stats {
+  display: table-cell;
+}
+
+.admin-table td.table-stats > span {
+  display: block;
+}
+
+/* Dialogs render outside the admin shell; scope to the controls themselves. */
+.admin-moderation-options .moderation-option {
+  grid-template-columns: 17px 18px minmax(0, 1fr);
+}
+
+.admin-moderation-options .moderation-option > input[type='radio'] {
+  width: 15px;
+  height: 15px;
+  margin-inline: 0;
+}
+
+.admin-log-filters .field {
+  margin: 0;
+}
+
+.admin-appeal-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

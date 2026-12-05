@@ -1,0 +1,166 @@
+name: Defensive review
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  privacy:
+    name: Tracked-tree privacy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Check tracked bytes without printing paths
+        run: |
+          if ! node scripts/privacy-check.mjs >/dev/null 2>&1; then
+            echo 'Privacy check found a problem or could not complete. Run the checker in a trusted local checkout.'
+            exit 1
+          fi
+          echo 'Privacy check passed.'
+
+  dependencies:
+    name: npm dependency advisories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Audit lockfile without installing dependencies
+        shell: bash
+        run: |
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          # Exclude repository npm configuration, runtime data, and Git metadata.
+          if ! (mkdir -p "$work/server" "$work/web" &&
+                cp package.json package-lock.json "$work/" &&
+                cp server/package.json "$work/server/" &&
+                cp web/package.json "$work/web/") >/dev/null 2>&1; then
+            echo 'Could not prepare the dependency audit. Details withheld.'
+            exit 1
+          fi
+          cd "$work"
+          if ! npm audit --package-lock-only --ignore-scripts --include=dev \
+                --registry=https://registry.npmjs.org/ --audit-level=high --json >/dev/null 2>&1; then
+            echo 'High/critical npm advisory or audit failure. Inspect the audit privately.'
+            exit 1
+          fi
+          echo 'No high or critical npm advisories reported.'
+
+  code-review:
+    name: Static code review (Semgrep)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run local defensive rules without reporting source
+        env:
+          SEMGREP_SEND_METRICS: 'off'
+          SEMGREP_ENABLE_VERSION_CHECK: '0'
+        shell: bash
+        run: |
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          if ! (cd "$work" && python3 -m venv venv && venv/bin/pip install --isolated semgrep==1.145.0) >/dev/null 2>&1; then
+            echo 'Static scanner installation failed. Details withheld.'
+            exit 1
+          fi
+          if ! "$work/venv/bin/semgrep" scan --config .github/security/semgrep.yml \
+                --metrics=off --error --strict --disable-nosem --disable-version-check \
+                server/src web/src >/dev/null 2>&1; then
+            echo 'Static review found a problem or could not complete. Inspect results privately.'
+            exit 1
+          fi
+          echo 'Static code review passed.'
+
+  secrets:
+    name: Secret scanning (Gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan current files and relevant commits without reporting findings
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        shell: bash
+        run: |
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          if ! (
+            curl --fail --silent --show-error --location --max-time 60 \
+              https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz \
+              -o "$work/gitleaks.tar.gz" &&
+            printf '%s  %s\n' a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb "$work/gitleaks.tar.gz" | sha256sum --check --status &&
+            tar -xzf "$work/gitleaks.tar.gz" -C "$work" gitleaks
+          ) >/dev/null 2>&1; then
+            echo 'Secret scanner installation or integrity check failed. Details withheld.'
+            exit 1
+          fi
+          if ! (
+            # Enforce built-in rules without repository-controlled ignore comments, ignore files, or config.
+            printf '[extend]\nuseDefault = true\n' > "$work/rules.toml"
+            touch "$work/.gitleaksignore"
+            flags=(--redact=100 --no-banner --ignore-gitleaks-allow --config "$work/rules.toml" --gitleaks-ignore-path "$work/.gitleaksignore")
+            mkdir "$work/tree" &&
+            git checkout-index --all --prefix="$work/tree/" || exit 2
+            range=HEAD
+            if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] &&
+               git cat-file -e "$BASE_SHA^{commit}"; then
+              range="$BASE_SHA..HEAD"
+            fi
+            status=0
+            "$work/gitleaks" dir "${flags[@]}" "$work/tree" || status=$?
+            "$work/gitleaks" git "${flags[@]}" --log-opts="--full-history -m $range" . || status=$?
+            exit "$status"
+          ) >/dev/null 2>&1; then
+            echo 'Secret scan found a problem or could not complete. Investigate privately; do not paste scanner output.'
+            exit 1
+          fi
+          echo 'Secret scan passed.'
+
+  test-build:
+    name: Test and build
+    needs: [privacy, secrets]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Install, test, and build with redacted output
+        shell: bash
+        run: |
+          check() {
+            local label="$1"
+            shift
+            if ! "$@" >/dev/null 2>&1; then
+              echo "$label failed. Reproduce privately; details withheld."
+              exit 1
+            fi
+            echo "$label passed."
+          }
+          check 'Dependency install' npm ci --ignore-scripts --no-audit --no-fund
+          check 'Privacy tests' node --test scripts/privacy-check.test.mjs
+          check 'Application tests' npm --ignore-scripts test
+          check 'Frontend build' npm --ignore-scripts run build

@@ -1,0 +1,10 @@
+# /etc/caddy/Caddyfile
+# Replace wall.example.com with your DNS hostname before installing.
+# Caddy will obtain and renew the HTTPS certificate automatically.
+
+wall.example.com {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	# Only Caddy is public; do not add forwarding headers from client input.
+	reverse_proxy 127.0.0.1:3081
+}

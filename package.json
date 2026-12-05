@@ -1,0 +1,28 @@
+{
+  "name": "bnds-campus-wall",
+  "version": "2.0.0",
+  "private": true,
+  "description": "BNDS 十一校园墙 — a campus community wall demo",
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,magenta \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:server": "npm run dev -w @bnds/server",
+    "dev:web": "npm run dev -w @bnds/web",
+    "build": "npm run build -w @bnds/web",
+    "start": "npm run start -w @bnds/server",
+    "test": "npm run test -w @bnds/server",
+    "db:reset": "npm run db:reset -w @bnds/server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  },
+  "overrides": {
+    "katex": "0.19.1"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

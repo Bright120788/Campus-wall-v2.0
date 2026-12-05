@@ -1,0 +1,38 @@
+.post-appeal-trigger {
+  position: relative;
+  display: inline-flex;
+}
+
+.post-appeal-trigger > button {
+  cursor: pointer;
+}
+
+.post-appeal-trigger > button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.post-appeal-tooltip {
+  position: absolute;
+  z-index: 5;
+  inset-inline-end: 0;
+  top: calc(100% + 4px);
+  color: white;
+  background: #183b61;
+  padding: 4px 8px;
+  border-radius: 5px;
+  white-space: nowrap;
+  font-size: 12px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.post-appeal-trigger:hover .post-appeal-tooltip,
+.post-appeal-trigger:focus-within .post-appeal-tooltip {
+  opacity: 1;
+}
+
+.post-appeal-note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

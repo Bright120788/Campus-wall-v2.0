@@ -1,0 +1,5 @@
+# RFC 9116 template. Replace the example hostname, set Expires and use a monitored contact before publishing.
+Contact: mailto:REPLACE_WITH_MONITORED_ADDRESS
+Expires: REPLACE_WITH_UTC_TIMESTAMP
+Preferred-Languages: zh, en
+Canonical: https://wall.example.com/.well-known/security.txt

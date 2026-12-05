@@ -1,0 +1,48 @@
+.avatar { position: relative; }
+.avatar > img:not([hidden]) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.social-header, .social-actions, .social-pager { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
+.social-header { flex-wrap: nowrap; }
+.social-header__link { position: relative; }
+.social-header__count { position: absolute; top: 0; right: -3px; background: #b42331; color: white; padding: 0 4px; min-width: 15px; border-radius: 10px; font: 700 10px/15px system-ui, sans-serif; text-align: center; }
+.social-unread-dot { display: inline-block; width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: #e13945; }
+.social-header__link > .social-unread-dot { position: absolute; top: 5px; right: 4px; }
+.social-page { max-width: 960px; }
+.social-page h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2rem); }
+.social-status, .social-pager, .social-notices time, .social-message time, .social-compose small { color: var(--ink-soft); font-size: .8rem; }
+.social-inbox { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(0, 2.2fr); gap: 1rem; align-items: start; }
+.social-contacts, .social-thread, .social-notices li { background: var(--surface); border: 1px solid var(--line, #ccd8e2); border-radius: 14px; padding: 1rem; min-width: 0; }
+.social-contacts ul, .social-notices, .social-likes { padding: 0; margin: .5rem 0; list-style: none; }
+.social-recipient-search { display: grid; gap: .45rem; padding-bottom: .75rem; margin-bottom: .75rem; border-bottom: 1px solid var(--line, #ccd8e2); }
+.social-recipient-search form { display: grid; gap: .35rem; min-width: 0; }
+.social-recipient-search input { min-width: 0; }
+.social-recipient-search form > button { justify-self: start; }
+.social-recipient-search .social-status, .social-recipient-search ul { margin: 0; }
+.social-contact { display: flex; align-items: center; gap: .6rem; min-width: 0; padding: .4rem; border-radius: 8px; overflow-wrap: anywhere; }
+.social-contact[aria-current], .social-contacts button[aria-pressed='true'], .social-notices li.is-unread { background: rgba(28, 116, 165, .09); }
+.social-contact small { display: block; color: var(--ink-soft); }
+.social-thread header, .social-notices li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.social-messages { max-height: min(52vh, 620px); min-height: 130px; overflow: auto; overflow-anchor: none; display: flex; flex-direction: column; gap: .65rem; padding: .55rem 0; }
+.social-messages > button { align-self: center; }
+.social-message { align-self: flex-start; width: fit-content; max-width: 86%; }
+.social-message.is-mine { align-self: flex-end; text-align: right; }
+.social-message__body { border-radius: 12px; padding: .55rem .8rem; background: rgba(83, 112, 133, .11); text-align: left; overflow-wrap: anywhere; }
+.is-mine .social-message__body { background: rgba(28, 116, 165, .13); }
+.social-message__body p { margin: 0; white-space: pre-wrap; }
+.social-product-link { color: var(--ink-soft); display: block; padding-bottom: .2rem; font-size: .83rem; }
+a.social-product-link, .social-compose a { text-decoration: underline; }
+.social-compose { display: grid; gap: .5rem; margin-top: .4rem; }
+.social-compose > .social-actions:last-child { justify-content: space-between; }
+.social-notices { display: grid; gap: .65rem; }
+.social-notices h2, .social-notices p { margin: 0 0 .2rem; overflow-wrap: anywhere; }
+.social-notices h2 { font-size: 1rem; }
+.social-notices p { color: var(--ink-soft); white-space: pre-wrap; }
+.social-pager { justify-content: center; padding: .55rem 0; }
+.social-crop { position: relative; overflow: hidden; margin: 0 auto; width: min(100%, 255px); aspect-ratio: 1; border-radius: 10px; background: #eef4fa; }
+.social-crop > img { display: block; position: absolute; max-width: none; max-height: none; }
+.social-crop-controls { display: grid; gap: .35rem; }
+.social-crop-controls label { display: grid; grid-template-columns: 3em 1fr; align-items: center; gap: .5rem; }
+.social-likes li { padding: .3rem 0; overflow-wrap: anywhere; }
+.social-likes li + li { border-top: 1px solid var(--line, #ccd8e2); }
+@media (max-width: 585px) {
+  .social-inbox { grid-template-columns: minmax(0, 1fr); }
+}

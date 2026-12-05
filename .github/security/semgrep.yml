@@ -1,0 +1,35 @@
+rules:
+  - id: campus-wall-dynamic-code
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Dynamic code execution requires security review. Prefer explicit dispatch and validated data.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: Function(...)
+  - id: campus-wall-raw-html
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Do not render raw HTML. Use text or the reviewed Markdown rendering path.
+    pattern-either:
+      - pattern: $ELEMENT.innerHTML = $VALUE
+      - pattern: $ELEMENT.outerHTML = $VALUE
+      - pattern: $ELEMENT.insertAdjacentHTML(...)
+      - pattern: <$TAG dangerouslySetInnerHTML={$VALUE} ... />
+  - id: campus-wall-unescaped-template-sql
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Review request-derived SQL. Use parameters for values and explicit allowlists for identifiers.
+    mode: taint
+    pattern-sources:
+      - pattern-either:
+          - pattern: $REQ.body
+          - pattern: $REQ.query
+          - pattern: $REQ.params
+        exact: true
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.prepare($SQL)
+              - pattern: $DB.exec($SQL)
+          - focus-metavariable: $SQL
